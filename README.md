@@ -148,15 +148,4 @@ Use any password on the login page with one of these email formats:
 
 ---
 
-## Roadmap
 
-- [ ] Connect frontend services to a live backend REST API
-- [ ] Replace mock RAG chatbot responses with a real document-indexed LLM endpoint
-- [ ] Real-time WebSocket updates for urgent cases and staff responses
-- [ ] User authentication with JWT tokens and persistent database storage
-
----
-
-## Disclaimer
-
-All doctors, hospitals, patients, urgent requests, medical records, articles, and assistant responses included in this project are **synthetic mock data** for demonstration purposes only.
