@@ -1,0 +1,255 @@
+<div class="booking-page">
+  <header class="top-header">
+    <div class="header-inner">
+      <a routerLink="/patient" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MedNexus</span>
+      </a>
+
+      <nav class="header-nav">
+        <button type="button" class="nav-link" (click)="toggleServices()">Services</button>
+        <button type="button" class="nav-link" (click)="scrollToContact()">Contact</button>
+        <a routerLink="/patient/emergency" class="btn-urgent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          </svg>
+          <span>Urgent</span>
+        </a>
+      </nav>
+    </div>
+
+    @if (showServicesPanel) {
+      <div class="services-dropdown">
+        <div class="services-inner">
+          <div class="services-header">
+            <h2>Available Services</h2>
+            <button type="button" class="close-btn" (click)="toggleServices()">Close</button>
+          </div>
+          <div class="services-grid">
+            @for (service of serviceItems; track service.title) {
+              <div class="service-card">
+                <h3>{{ service.title }}</h3>
+                <p>{{ service.description }}</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </header>
+
+  <main class="main-content">
+    <div class="breadcrumb">
+      <button type="button" class="back-link" (click)="goBackToDoctors()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        </svg>
+        <span>Find a Doctor</span>
+      </button>
+      <span>/</span>
+      <span class="current">{{ doctor?.name }}</span>
+    </div>
+
+    @if (doctor) {
+      <section class="doctor-summary-card">
+        <img [src]="doctor.photoUrl" [alt]="doctor.name" class="doctor-photo" />
+        <div class="doctor-meta">
+          <span class="doctor-email-label">Email</span>
+          <a [href]="'mailto:' + doctor.email" class="doctor-email">{{ doctor.email }}</a>
+        </div>
+      </section>
+    }
+
+    <section class="booking-card">
+      <div class="booking-header">
+        <div class="booking-title-group">
+          <div class="calendar-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <div>
+            <h1>Book an Appointment</h1>
+            <p class="booking-subtitle">Choose a date and a 20-minute available time slot</p>
+          </div>
+        </div>
+
+        <button type="button" class="calendar-btn" (click)="openDatePicker(dateInput)" title="Choose date">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>Choose date: {{ compactDate }}</span>
+          <input
+            #dateInput
+            type="date"
+            class="hidden-date-input"
+            [ngModel]="selectedIsoDate"
+            (ngModelChange)="onDateChange($event)"
+            aria-label="Choose date"
+          />
+        </button>
+      </div>
+
+      <div class="slots-section">
+        <div class="slots-heading">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <div>
+            <h2>Available Time Slots</h2>
+            <p>{{ formattedDate }}</p>
+          </div>
+        </div>
+
+        <div class="slots-grid">
+          @for (slot of timeSlots; track slot.label) {
+            <button
+              type="button"
+              class="slot-btn"
+              [class.unavailable]="!slot.available"
+              [class.selected]="selectedSlot === slot.label"
+              [disabled]="!slot.available"
+              (click)="selectSlot(slot)"
+            >
+              <span>{{ slot.label }}</span>
+              @if (selectedSlot === slot.label) {
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              }
+            </button>
+          }
+        </div>
+
+        @if (bookingError) {
+          <p class="slot-error">{{ bookingError }}</p>
+        }
+
+        @if (bookingConfirmed) {
+          <div class="confirmation-banner">
+            <strong>Appointment confirmed!</strong>
+            <span>
+              Booked for {{ bookingForm.value.fullName }} on {{ formattedDate }} at {{ selectedSlot }}.
+              A confirmation will be sent to {{ bookingForm.value.email }}.
+            </span>
+          </div>
+        }
+
+        <button type="button" class="btn-book-appointment" (click)="openBookingForm()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>Book appointment</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  @if (showBookingForm) {
+    <div class="modal-backdrop" (click)="closeBookingForm()">
+      <div class="booking-modal" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="closeBookingForm()" aria-label="Close booking form">×</button>
+
+        <div class="modal-header">
+          <h2>Complete Your Booking</h2>
+          <p>{{ formattedDate }} · <strong>{{ selectedSlot }}</strong></p>
+        </div>
+
+        <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()" novalidate>
+          <div class="form-group">
+            <label for="fullName">Full name</label>
+            <input id="fullName" type="text" formControlName="fullName" placeholder="Enter your full name" />
+            @if (bookingForm.get('fullName')?.touched && bookingForm.get('fullName')?.invalid) {
+              <span class="field-error">Full name is required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone number</label>
+            <input id="phone" type="tel" formControlName="phone" placeholder="+216 XX XXX XXX" />
+            @if (bookingForm.get('phone')?.touched && bookingForm.get('phone')?.invalid) {
+              <span class="field-error">Phone number is required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="patientEmail">Email</label>
+            <input id="patientEmail" type="email" formControlName="email" placeholder="you@example.com" />
+            @if (bookingForm.get('email')?.touched && bookingForm.get('email')?.invalid) {
+              <span class="field-error">Please enter a valid email address.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="illnessNote">Brief introduction about your illness</label>
+            <textarea
+              id="illnessNote"
+              rows="4"
+              formControlName="illnessNote"
+              placeholder="Briefly describe your symptoms or the reason for your visit..."
+            ></textarea>
+            @if (bookingForm.get('illnessNote')?.touched && bookingForm.get('illnessNote')?.invalid) {
+              <span class="field-error">Please provide a brief description of your illness.</span>
+            }
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="closeBookingForm()">Cancel</button>
+            <button type="submit" class="btn-book-now">Book now</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <footer id="contact-footer" class="site-footer">
+    <div class="footer-inner">
+      <div class="contact-card">
+        <div class="contact-heading">
+          <span class="contact-badge">Selected Hospital Contact</span>
+          <h2>{{ hospitalName }}</h2>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-item">
+            <span class="contact-label">Phone</span>
+            <span class="contact-value">+216 72 296 110</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Email</span>
+            <span class="contact-value">contact&#64;coastalcare.tn</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Address</span>
+            <span class="contact-value">14 Avenue des Martyrs</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Location</span>
+            <span class="contact-value">Central District</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>Medical emergency? Call your local emergency number.</p>
+        <p>Mock doctors, hospitals, and availability are illustrative.</p>
+      </div>
+    </div>
+  </footer>
+</div>

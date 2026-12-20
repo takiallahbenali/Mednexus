@@ -1,0 +1,399 @@
+<div class="doctor-page">
+  <header class="top-header">
+    <div class="header-inner">
+      <a routerLink="/doctor" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MedNexus</span>
+      </a>
+
+      <div class="header-right">
+        <span class="doctor-badge">{{ doctorEmail }}</span>
+        <button type="button" class="btn-logout" (click)="logout()">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="hero-row">
+      <div>
+        <h1>Doctor Dashboard</h1>
+        <p class="hero-subtitle">Review today's patients, update medical history remarks, check recent research, or schedule an appointment.</p>
+      </div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="card patients-card">
+        <div class="card-header">
+          <div class="title-with-icon">
+            <span class="header-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <h2>Patients for Today</h2>
+          </div>
+          <button type="button" class="link-btn" (click)="showAllPatientsModal = true">
+            <span>View All ({{ patients.length }})</span>
+          </button>
+        </div>
+
+        <div class="patients-list">
+          @for (patient of patients; track patient.id) {
+            <button type="button" class="patient-row" (click)="openPatientDetails(patient)">
+              <span class="avatar-circle">{{ patient.initials }}</span>
+              <div class="patient-main">
+                <strong>{{ patient.name }}</strong>
+                <span>{{ patient.visitReason }}</span>
+              </div>
+              <span class="patient-time">{{ patient.time }}</span>
+              <span class="status-pill" [class.pending]="patient.status === 'Pending'">
+                {{ patient.status }}
+              </span>
+              <span class="chevron">›</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="card articles-card">
+        <div class="card-header">
+          <div class="title-with-icon">
+            <span class="header-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </span>
+            <h2>Recent Research & Articles</h2>
+          </div>
+          <button type="button" class="link-btn" (click)="toggleAllArticles()">
+            <span>{{ showAllArticles ? 'Show 5' : 'See all' }}</span>
+          </button>
+        </div>
+
+        <div class="articles-list">
+          @for (article of visibleArticles; track article.id) {
+            <a [href]="article.url" target="_blank" rel="noopener noreferrer" class="article-item">
+              <div class="article-body">
+                <h3>{{ article.title }}</h3>
+                <p class="article-meta">{{ article.journal }} · {{ article.dateLabel }}</p>
+                <span class="category-chip">{{ article.category }}</span>
+              </div>
+              <span class="external-icon">↗</span>
+            </a>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="lower-grid">
+      <section class="card accordion-card">
+        <button type="button" class="accordion-header" (click)="showHistoryPanel = !showHistoryPanel">
+          <div class="title-with-icon">
+            <span class="header-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </span>
+            <div class="header-text">
+              <h2>Patient Medical History</h2>
+              <p>View past sessions, remarks, and add a new remark for the current diagnosis</p>
+            </div>
+          </div>
+          <span class="accordion-chevron" [class.open]="showHistoryPanel">⌄</span>
+        </button>
+
+        @if (showHistoryPanel) {
+          <div class="accordion-body">
+            <div class="selector-row">
+              <label for="historyPatientSelect">Select Patient</label>
+              <select id="historyPatientSelect" [(ngModel)]="selectedHistoryPatientId">
+                @for (p of patients; track p.id) {
+                  <option [ngValue]="p.id">{{ p.name }} — {{ p.email }}</option>
+                }
+              </select>
+            </div>
+
+            @if (selectedHistoryPatient) {
+              <div class="add-remark-box">
+                <h3>Add New Remark</h3>
+                <div class="remark-form-row">
+                  <div class="form-field">
+                    <label for="remarkDate">Date</label>
+                    <input id="remarkDate" type="date" [(ngModel)]="newRemarkDate" />
+                  </div>
+                  <div class="form-field">
+                    <label for="remarkDiagnosis">Diagnosis / Title</label>
+                    <input id="remarkDiagnosis" type="text" [(ngModel)]="newRemarkDiagnosis" placeholder="e.g. Controlled Hypertension" />
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="remarkText">Doctor's Remark</label>
+                  <textarea
+                    id="remarkText"
+                    rows="3"
+                    [(ngModel)]="newRemarkText"
+                    placeholder="Write your clinical notes and follow-up advice..."
+                  ></textarea>
+                </div>
+                <div class="remark-actions">
+                  @if (remarkSavedMessage) {
+                    <span class="saved-tag">{{ remarkSavedMessage }}</span>
+                  }
+                  <button type="button" class="btn-primary-sm" (click)="addRemark()">Save Remark</button>
+                </div>
+              </div>
+
+              <div class="history-timeline">
+                @for (entry of selectedHistoryPatient.history; track entry.id) {
+                  <article class="history-item">
+                    <div class="history-top">
+                      <strong>{{ entry.diagnosis }}</strong>
+                      <span class="history-date">{{ entry.date }}</span>
+                    </div>
+                    <p class="history-reason">{{ entry.reason }}</p>
+                    <p class="history-remark">{{ entry.remark }}</p>
+                  </article>
+                } @empty {
+                  <p class="empty-note">No previous session remarks recorded for this patient yet.</p>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card accordion-card">
+        <button type="button" class="accordion-header" (click)="showAppointmentPanel = !showAppointmentPanel">
+          <div class="title-with-icon">
+            <span class="header-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+            <div class="header-text">
+              <h2>Schedule an Appointment</h2>
+              <p>Choose a date, pick a 20-minute slot, and book for a patient</p>
+            </div>
+          </div>
+          <span class="accordion-chevron" [class.open]="showAppointmentPanel">⌄</span>
+        </button>
+
+        @if (showAppointmentPanel) {
+          <div class="accordion-body">
+            <div class="form-field">
+              <label for="apptDate">Appointment Date</label>
+              <input
+                id="apptDate"
+                type="date"
+                [ngModel]="appointmentDate"
+                (ngModelChange)="onAppointmentDateChange($event)"
+              />
+            </div>
+
+            <div class="slots-block">
+              <span class="block-label">Available 20-Minute Slots</span>
+              <div class="slots-grid">
+                @for (slot of timeSlots; track slot.label) {
+                  <button
+                    type="button"
+                    class="slot-btn"
+                    [class.selected]="selectedSlot === slot.label"
+                    [disabled]="!slot.available"
+                    (click)="selectSlot(slot)"
+                  >
+                    {{ slot.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <form [formGroup]="appointmentForm" (ngSubmit)="submitDoctorAppointment()" novalidate>
+              <div class="form-grid-2">
+                <div class="form-field">
+                  <label for="docFullName">Full name</label>
+                  <input id="docFullName" type="text" formControlName="fullName" placeholder="Patient full name" />
+                </div>
+                <div class="form-field">
+                  <label for="docPhone">Phone number</label>
+                  <input id="docPhone" type="tel" formControlName="phone" placeholder="+216 XX XXX XXX" />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="docEmail">Email</label>
+                <input id="docEmail" type="email" formControlName="email" placeholder="patient@example.com" />
+              </div>
+
+              <div class="form-field">
+                <label for="docIllness">Brief introduction about the illness</label>
+                <textarea
+                  id="docIllness"
+                  rows="3"
+                  formControlName="illnessNote"
+                  placeholder="Describe symptoms or follow-up reason..."
+                ></textarea>
+              </div>
+
+              @if (appointmentError) {
+                <p class="error-text">{{ appointmentError }}</p>
+              }
+
+              @if (appointmentConfirmed) {
+                <div class="confirm-box">
+                  Appointment booked successfully and added to today's schedule.
+                </div>
+              }
+
+              <button type="submit" class="btn-primary-full">Book Appointment</button>
+            </form>
+          </div>
+        }
+      </section>
+    </div>
+  </main>
+
+  @if (selectedTodayPatient) {
+    <div class="modal-backdrop" (click)="closePatientDetails()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="closePatientDetails()" aria-label="Close">×</button>
+
+        <div class="modal-patient-head">
+          <span class="avatar-lg">{{ selectedTodayPatient.initials }}</span>
+          <div>
+            <h2>{{ selectedTodayPatient.name }}</h2>
+            <p>{{ selectedTodayPatient.visitReason }} · {{ selectedTodayPatient.time }}</p>
+          </div>
+        </div>
+
+        <div class="contact-details-box">
+          <div>
+            <span class="detail-label">Phone</span>
+            <strong>{{ selectedTodayPatient.phone }}</strong>
+          </div>
+          <div>
+            <span class="detail-label">Email</span>
+            <strong>{{ selectedTodayPatient.email }}</strong>
+          </div>
+        </div>
+
+        <h3 class="modal-subhead">Previous Sessions & Remarks</h3>
+        <div class="history-timeline">
+          @for (entry of selectedTodayPatient.history; track entry.id) {
+            <article class="history-item">
+              <div class="history-top">
+                <strong>{{ entry.diagnosis }}</strong>
+                <span class="history-date">{{ entry.date }}</span>
+              </div>
+              <p class="history-reason">{{ entry.reason }}</p>
+              <p class="history-remark">{{ entry.remark }}</p>
+            </article>
+          } @empty {
+            <p class="empty-note">No previous sessions recorded.</p>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closePatientDetails()">Close</button>
+          <button type="button" class="btn-primary-sm" (click)="openHistoryForPatient(selectedTodayPatient)">
+            Add New Remark
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showAllPatientsModal) {
+    <div class="modal-backdrop" (click)="showAllPatientsModal = false">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="showAllPatientsModal = false" aria-label="Close">×</button>
+        <h2 class="modal-title-only">All Patients for Today ({{ patients.length }})</h2>
+        <div class="patients-list">
+          @for (patient of patients; track patient.id) {
+            <button type="button" class="patient-row" (click)="showAllPatientsModal = false; openPatientDetails(patient)">
+              <span class="avatar-circle">{{ patient.initials }}</span>
+              <div class="patient-main">
+                <strong>{{ patient.name }}</strong>
+                <span>{{ patient.phone }} · {{ patient.email }}</span>
+              </div>
+              <span class="patient-time">{{ patient.time }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="chat-widget">
+    @if (chatOpen) {
+      <div class="chat-window">
+        <div class="chat-header">
+          <div>
+            <strong>MedNexus RAG Assistant</strong>
+            <span>Indexed medical docs & guidelines</span>
+          </div>
+          <button type="button" class="chat-close" (click)="toggleChat()" aria-label="Close chat">×</button>
+        </div>
+
+        <div class="chat-body">
+          @for (msg of chatMessages; track $index) {
+            <div class="chat-bubble" [class.doctor]="msg.sender === 'doctor'">
+              <p>{{ msg.text }}</p>
+              @if (msg.source) {
+                <span class="bubble-source">{{ msg.source }}</span>
+              }
+              <span class="bubble-time">{{ msg.timestamp }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="quick-prompts">
+          @for (prompt of quickPrompts; track prompt) {
+            <button type="button" class="prompt-chip" (click)="sendQuickPrompt(prompt)">{{ prompt }}</button>
+          }
+        </div>
+
+        <form class="chat-input-row" (ngSubmit)="sendChatMessage()">
+          <input
+            type="text"
+            name="chatInput"
+            [(ngModel)]="chatInput"
+            placeholder="Ask the clinical RAG assistant..."
+          />
+          <button type="submit" class="btn-send-chat" aria-label="Send message">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    }
+
+    <button type="button" class="chat-fab" (click)="toggleChat()" aria-label="Open RAG Assistant">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    </button>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>MedNexus emergency? Call your local emergency number.</p>
+      <p>Mock patients, articles, and RAG responses are illustrative.</p>
+    </div>
+  </footer>
+</div>

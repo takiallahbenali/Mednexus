@@ -1,0 +1,332 @@
+<div class="staff-page">
+  <header class="top-header">
+    <div class="header-inner">
+      <a routerLink="/staff" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MedNexus</span>
+      </a>
+
+      <div class="header-right">
+        <span class="staff-badge">{{ staffHospitalName }} · {{ staffEmail }}</span>
+        <button type="button" class="btn-logout" (click)="logout()">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="hero-row">
+      <div>
+        <h1>Medical Staff Dashboard</h1>
+        <p class="hero-subtitle">Handle urgent patient requests, verify live service availability, and locate nearby hospitals when a service is unavailable.</p>
+      </div>
+      <div class="pending-banner">
+        <span class="pulse-dot"></span>
+        <span><strong>{{ pendingCount }}</strong> pending urgent case{{ pendingCount === 1 ? '' : 's' }}</span>
+      </div>
+    </section>
+
+    <section class="card requests-card">
+      <div class="card-header">
+        <div class="title-with-icon">
+          <span class="header-icon urgent-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </span>
+          <h2>Urgent Case Requests</h2>
+          <span class="count-badge">{{ urgentCases.length }}</span>
+        </div>
+
+        <select class="sort-select" [(ngModel)]="prioritySort" aria-label="Sort requests">
+          <option value="urgency">Sort by: Urgency</option>
+          <option value="newest">Sort by: Order received</option>
+        </select>
+      </div>
+
+      <div class="requests-list">
+        @for (item of sortedUrgentCases; track item.id) {
+          <button
+            type="button"
+            class="request-row"
+            [class.active]="selectedCase?.id === item.id"
+            (click)="selectCase(item)"
+          >
+            <span class="priority-badge" [class]="item.priority.toLowerCase()">
+              {{ item.priority }}
+            </span>
+            <span class="avatar-circle">{{ item.initials }}</span>
+            <div class="request-info">
+              <strong>{{ item.patientName }}</strong>
+              <span class="request-snippet">{{ item.description }}</span>
+              <span class="request-meta">{{ item.locationLabel }} · {{ item.distanceKm }} km</span>
+            </div>
+            <div class="request-right">
+              <span class="time-label">{{ item.timeAgo }}</span>
+              <span class="status-tag" [class.responded]="item.status === 'Responded'">
+                {{ item.status }}
+              </span>
+            </div>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="card services-card">
+      <div class="card-header">
+        <div class="title-with-icon">
+          <span class="header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+          </span>
+          <div>
+            <h2>Available Services Right Now</h2>
+            <p class="sub-label">{{ staffHospitalName }} — live department status</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="services-status-grid">
+        @for (service of hospitalServices; track service.name) {
+          <div class="service-status-tile" [class.off]="!service.available">
+            <div class="tile-top">
+              <strong>{{ service.name }}</strong>
+              <span class="avail-pill" [class.unavailable]="!service.available">
+                {{ service.available ? 'Available' : 'Unavailable' }}
+              </span>
+            </div>
+            <p class="capacity-note">{{ service.capacityNote }}</p>
+            <div class="tile-bottom">
+              <span class="updated-time">Updated {{ service.updatedAt }}</span>
+              @if (!service.available) {
+                <button type="button" class="link-btn-sm" (click)="findServiceExternally(service.name)">
+                  Search other hospitals →
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section id="partner-search-section" class="card partner-card">
+      <div class="card-header">
+        <div class="title-with-icon">
+          <span class="header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </span>
+          <div>
+            <h2>Search Service in Other Hospitals</h2>
+            <p class="sub-label">Distances calculated from {{ staffHospitalName }} ({{ staffHospitalAddress }})</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-controls">
+        <input
+          type="text"
+          [(ngModel)]="serviceSearchQuery"
+          (ngModelChange)="selectedServiceFilter = ''"
+          placeholder="Search a service (e.g. CT Scan / MRI, Burn Care, Ambulance)..."
+        />
+        <select [(ngModel)]="selectedServiceFilter" (ngModelChange)="serviceSearchQuery = $event">
+          <option value="">All services</option>
+          @for (serviceName of uniqueServiceNames; track serviceName) {
+            <option [value]="serviceName">{{ serviceName }}</option>
+          }
+        </select>
+        @if (serviceSearchQuery || selectedServiceFilter) {
+          <button type="button" class="btn-clear" (click)="clearServiceSearch()">Clear</button>
+        }
+      </div>
+
+      <div class="partner-list">
+        @for (hospital of matchingPartnerHospitals; track hospital.id) {
+          <article class="partner-row">
+            <div class="partner-info">
+              <div class="partner-head">
+                <h3>{{ hospital.name }}</h3>
+                <span class="distance-pill">{{ hospital.distanceKm }} km · {{ hospital.estimatedMinutes }} min</span>
+              </div>
+              <p class="partner-address">{{ hospital.address }}, {{ hospital.district }} · {{ hospital.phone }}</p>
+              <div class="partner-services">
+                @for (srv of hospital.availableServices; track srv) {
+                  <span
+                    class="srv-tag"
+                    [class.highlight]="(selectedServiceFilter || serviceSearchQuery) && srv.toLowerCase().includes((selectedServiceFilter || serviceSearchQuery).toLowerCase())"
+                  >
+                    {{ srv }}
+                  </span>
+                }
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-note">No partner hospitals currently list that service as available.</p>
+        }
+      </div>
+    </section>
+  </main>
+
+  @if (selectedCase) {
+    <div class="modal-backdrop" (click)="closeCaseDetails()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="closeCaseDetails()" aria-label="Close case details">×</button>
+
+        <div class="card-header">
+          <div class="title-with-icon">
+            <span class="header-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </span>
+            <h2>Case Details & Response</h2>
+          </div>
+        </div>
+
+        <div class="case-details-body">
+          <div class="selected-patient-head">
+            <span class="avatar-lg">{{ selectedCase.initials }}</span>
+            <div class="head-text">
+              <h3>{{ selectedCase.patientName }}</h3>
+              <p>{{ selectedCase.phone }} · {{ selectedCase.email }}</p>
+              <span class="location-line">{{ selectedCase.locationLabel }} ({{ selectedCase.distanceKm }} km away)</span>
+            </div>
+            <span class="priority-badge" [class]="selectedCase.priority.toLowerCase()">
+              {{ selectedCase.priority }}
+            </span>
+          </div>
+
+          <div class="detail-box">
+            <span class="box-label">Patient Description</span>
+            <p>{{ selectedCase.description }}</p>
+          </div>
+
+          @if (selectedCase.photoUrl) {
+            <div class="photo-preview">
+              <img [src]="selectedCase.photoUrl" [alt]="'Uploaded image from ' + selectedCase.patientName" />
+            </div>
+          }
+
+          <div class="demanded-services">
+            <span class="box-label">Requested Services (On-Site Status)</span>
+            <div class="chips-row">
+              @for (service of selectedCase.requestedServices; track service) {
+                <div class="demanded-chip" [class.unavailable]="!isServiceAvailableHere(service)">
+                  <span>{{ service }}</span>
+                  <span class="chip-state">
+                    {{ isServiceAvailableHere(service) ? 'Available' : 'Unavailable' }}
+                  </span>
+                  @if (!isServiceAvailableHere(service)) {
+                    <button type="button" class="find-alt-btn" (click)="findServiceExternally(service)">
+                      Find hospital
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="response-form">
+            <label for="staffResponseText">Your Response to {{ selectedCase.patientName }}</label>
+            <textarea
+              id="staffResponseText"
+              rows="4"
+              [(ngModel)]="responseDraft"
+              placeholder="Write instructions, ambulance ETA, or referral hospital details..."
+            ></textarea>
+
+            @if (responseSavedMessage) {
+              <div class="saved-banner">{{ responseSavedMessage }}</div>
+            }
+
+            <div class="response-footer">
+              @if (selectedCase.responseTime) {
+                <span class="last-sent">Last sent: {{ selectedCase.responseTime }}</span>
+              }
+              <button type="button" class="btn-secondary" (click)="closeCaseDetails()">Close</button>
+              <button type="button" class="btn-send-response" (click)="sendStaffResponse()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+                <span>Send Response</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="chat-widget">
+    @if (chatOpen) {
+      <div class="chat-window">
+        <div class="chat-header">
+          <div>
+            <strong>MedNexus RAG Assistant</strong>
+            <span>Triage & hospital transfer docs</span>
+          </div>
+          <button type="button" class="chat-close" (click)="toggleChat()" aria-label="Close chat">×</button>
+        </div>
+
+        <div class="chat-body">
+          @for (msg of chatMessages; track $index) {
+            <div class="chat-bubble" [class.staff]="msg.sender === 'staff'">
+              <p>{{ msg.text }}</p>
+              @if (msg.source) {
+                <span class="bubble-source">{{ msg.source }}</span>
+              }
+              <span class="bubble-time">{{ msg.timestamp }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="quick-prompts">
+          @for (prompt of quickPrompts; track prompt) {
+            <button type="button" class="prompt-chip" (click)="sendQuickPrompt(prompt)">{{ prompt }}</button>
+          }
+        </div>
+
+        <form class="chat-input-row" (ngSubmit)="sendChatMessage()">
+          <input
+            type="text"
+            name="chatInput"
+            [(ngModel)]="chatInput"
+            placeholder="Ask the staff RAG assistant..."
+          />
+          <button type="submit" class="btn-send-chat" aria-label="Send message">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    }
+
+    <button type="button" class="chat-fab" (click)="toggleChat()" aria-label="Open RAG Assistant">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    </button>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>MedNexus emergency? Call your local emergency number.</p>
+      <p>Mock urgent requests, service statuses, and partner hospitals are illustrative.</p>
+    </div>
+  </footer>
+</div>

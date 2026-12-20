@@ -1,0 +1,237 @@
+<div class="doctors-page">
+  <header class="top-header">
+    <div class="header-inner">
+      <a routerLink="/patient" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MedNexus</span>
+      </a>
+
+      <nav class="header-nav">
+        <button type="button" class="nav-link" (click)="toggleServices()">Services</button>
+        <button type="button" class="nav-link" (click)="scrollToContact()">Contact</button>
+        <a routerLink="/patient/emergency" class="btn-urgent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          </svg>
+          <span>Urgent</span>
+        </a>
+      </nav>
+    </div>
+
+    @if (showServicesPanel) {
+      <div class="services-dropdown">
+        <div class="services-inner">
+          <div class="services-header">
+            <h2>Available Services</h2>
+            <button type="button" class="close-btn" (click)="toggleServices()">Close</button>
+          </div>
+          <div class="services-grid">
+            @for (service of serviceItems; track service.title) {
+              <div class="service-card">
+                <h3>{{ service.title }}</h3>
+                <p>{{ service.description }}</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </header>
+
+  <main class="main-content">
+    <div class="breadcrumb">
+      <a routerLink="/patient" class="back-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        </svg>
+        <span>Find care</span>
+      </a>
+      <span>/</span>
+      <span class="current">{{ specialtyLabel }}</span>
+    </div>
+
+    <div class="toolbar">
+      <div class="heading-block">
+        <h1>{{ specialtyLabel }} at {{ hospitalName }}</h1>
+        <p class="subtitle">
+          {{ availableDoctors.length }} doctor{{ availableDoctors.length === 1 ? '' : 's' }} · {{ totalSlots }} available times on {{ formattedDate }}
+        </p>
+      </div>
+
+      <div class="filters-row">
+        <button type="button" class="calendar-btn" (click)="openDatePicker(dateInput)" title="Change date">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>{{ compactDate }}</span>
+          <input
+            #dateInput
+            type="date"
+            class="hidden-date-input"
+            [ngModel]="selectedIsoDate"
+            (ngModelChange)="onDateChange($event)"
+            aria-label="Choose date"
+          />
+        </button>
+
+        <select class="filter-select" [(ngModel)]="timeFilter" (ngModelChange)="refreshDoctors()">
+          <option value="all">Any time</option>
+          <option value="morning">Morning (before 12:00)</option>
+          <option value="afternoon">Afternoon (after 12:00)</option>
+        </select>
+
+        <select class="filter-select" [(ngModel)]="sortBy" (ngModelChange)="refreshDoctors()">
+          <option value="earliest">Sort by: Earliest available</option>
+          <option value="experience">Sort by: Experience</option>
+          <option value="rating">Sort by: Highest rated</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="doctors-list">
+      @for (doctor of availableDoctors; track doctor.id) {
+        <article class="doctor-card">
+          <img [src]="doctor.photoUrl" [alt]="doctor.name" class="doctor-avatar" />
+
+          <div class="doctor-info">
+            <div class="name-row">
+              <h2>{{ doctor.name }}</h2>
+              <span class="rating-pill">★ {{ doctor.rating }} ({{ doctor.reviewsCount }})</span>
+            </div>
+            <p class="doctor-title">{{ doctor.title }} · {{ doctor.experienceYears }}+ yrs exp.</p>
+            <p class="doctor-location">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{{ doctor.room }} · {{ doctor.floor }} · {{ doctor.wing }}</span>
+            </p>
+            <div class="card-links">
+              <button type="button" class="profile-link" (click)="viewProfile(doctor)">
+                <span>View doctor profile</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+              <span class="slots-badge">{{ doctor.slotsCount }} slots · from {{ doctor.earliestSlot }}</span>
+            </div>
+          </div>
+
+          <div class="card-action">
+            <button type="button" class="btn-choose" (click)="chooseDoctor(doctor)">
+              <span>Choose doctor</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-card">
+          <h3>No doctors available on {{ formattedDate }}</h3>
+          <p>Try picking another date with the calendar button above to see available specialists.</p>
+        </div>
+      }
+    </div>
+  </main>
+
+  @if (selectedProfileDoctor) {
+    <div class="modal-backdrop" (click)="closeProfile()">
+      <div class="profile-modal" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="closeProfile()" aria-label="Close profile">×</button>
+
+        <div class="modal-header">
+          <img [src]="selectedProfileDoctor.photoUrl" [alt]="selectedProfileDoctor.name" class="modal-avatar" />
+          <div>
+            <span class="available-tag">Available</span>
+            <h2>{{ selectedProfileDoctor.name }}</h2>
+            <p class="modal-title">{{ selectedProfileDoctor.title }}</p>
+            <p class="modal-rating">★ {{ selectedProfileDoctor.rating }} ({{ selectedProfileDoctor.reviewsCount }} reviews)</p>
+          </div>
+        </div>
+
+        <p class="modal-bio">{{ selectedProfileDoctor.bio }}</p>
+
+        <div class="modal-details">
+          <div class="detail-row">
+            <span class="detail-label">Education</span>
+            <span class="detail-value">{{ selectedProfileDoctor.education }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">City</span>
+            <span class="detail-value">{{ selectedProfileDoctor.city }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Experience</span>
+            <span class="detail-value">{{ selectedProfileDoctor.experienceYears }} years</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Email</span>
+            <span class="detail-value">{{ selectedProfileDoctor.email }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Languages</span>
+            <span class="detail-value">{{ selectedProfileDoctor.languages.join(', ') }}</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeProfile()">Close</button>
+          <button type="button" class="btn-choose" (click)="chooseDoctor(selectedProfileDoctor)">
+            <span>Book appointment</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <footer id="contact-footer" class="site-footer">
+    <div class="footer-inner">
+      <div class="contact-card">
+        <div class="contact-heading">
+          <span class="contact-badge">Selected Hospital Contact</span>
+          <h2>{{ hospitalName }}</h2>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-item">
+            <span class="contact-label">Phone</span>
+            <span class="contact-value">+216 72 296 110</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Email</span>
+            <span class="contact-value">contact&#64;coastalcare.tn</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Address</span>
+            <span class="contact-value">14 Avenue des Martyrs</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Location</span>
+            <span class="contact-value">Central District</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>Medical emergency? Call your local emergency number.</p>
+        <p>Mock doctors, hospitals, and availability are illustrative.</p>
+      </div>
+    </div>
+  </footer>
+</div>

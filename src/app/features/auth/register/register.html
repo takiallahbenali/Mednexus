@@ -1,0 +1,73 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      </div>
+      <span class="brand-name">MedNexus</span>
+    </div>
+
+    <h1 class="title">Create an account</h1>
+    <p class="subtitle">Register as a healthcare professional to access MedNexus.</p>
+
+    <form *ngIf="!submitted" [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-group">
+        <label for="full-name">Full name</label>
+        <div class="input-wrapper">
+          <input id="full-name" type="text" formControlName="fullName" placeholder="Dr. Sarah Mitchell" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-email">Email address</label>
+        <div class="input-wrapper">
+          <input id="reg-email" type="email" formControlName="email" placeholder="name@drhospital.tn" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="role">Role</label>
+        <div class="input-wrapper">
+          <select id="role" formControlName="role">
+            <option value="doctor">Doctor</option>
+            <option value="staff">Medical Staff</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <div class="input-wrapper">
+          <input id="reg-password" type="password" formControlName="password" placeholder="At least 6 characters" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm-password">Confirm password</label>
+        <div class="input-wrapper">
+          <input id="confirm-password" type="password" formControlName="confirmPassword" placeholder="Repeat your password" />
+        </div>
+      </div>
+
+      <p class="form-error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <button type="submit" class="btn-primary">
+        <span>Create account</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
+      </button>
+    </form>
+
+    <div *ngIf="submitted" class="success-box">
+      <p>Account created. Redirecting to login...</p>
+    </div>
+
+    <div class="back-row">
+      <a routerLink="/login" class="text-link">Already have an account? Sign in</a>
+    </div>
+  </div>
+</div>

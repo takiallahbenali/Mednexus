@@ -1,0 +1,272 @@
+<div class="emergency-page">
+  <header class="top-header">
+    <div class="header-inner">
+      <a routerLink="/patient" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MedNexus</span>
+      </a>
+
+      <nav class="header-nav">
+        <button type="button" class="nav-link" (click)="toggleServices()">Services</button>
+        <button type="button" class="nav-link" (click)="scrollToContact()">Contact</button>
+        <a routerLink="/patient/emergency" class="btn-urgent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          </svg>
+          <span>Urgent</span>
+        </a>
+      </nav>
+    </div>
+
+    @if (showServicesPanel) {
+      <div class="services-dropdown">
+        <div class="services-inner">
+          <div class="services-header">
+            <h2>Available Services</h2>
+            <button type="button" class="close-btn" (click)="toggleServices()">Close</button>
+          </div>
+          <div class="services-grid">
+            @for (service of serviceItems; track service.title) {
+              <div class="service-card">
+                <h3>{{ service.title }}</h3>
+                <p>{{ service.description }}</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </header>
+
+  <main class="main-content">
+    <a routerLink="/patient" class="back-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </svg>
+      <span>Back to Appointments</span>
+    </a>
+
+    <section class="hero-row">
+      <div class="hero-left">
+        <div class="siren-badge" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+            <path d="M21 12h1" />
+            <path d="M18.5 4.5 18 5" />
+            <path d="M2 12h1" />
+            <path d="M12 2v1" />
+            <path d="m4.929 4.929.707.707" />
+          </svg>
+        </div>
+        <div>
+          <h1>Emergency Assistance</h1>
+          <p class="hero-subtitle">Tell us about your urgent situation and we'll get back to you immediately with the right response.</p>
+        </div>
+      </div>
+
+      <div class="availability-pill">
+        <span class="dot"></span>
+        <div>
+          <strong>24/7 Available</strong>
+          <span>Our team is here to help you anytime</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <section class="form-card">
+        <form [formGroup]="urgentForm" (ngSubmit)="submitUrgentRequest()" novalidate>
+          <div class="step-heading">
+            <span class="step-number">1</span>
+            <h2>Describe Your Situation</h2>
+          </div>
+
+          <div class="describe-grid">
+            <div
+              class="upload-zone"
+              [class.dragging]="isDragging"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event)"
+            >
+              @if (!uploadedPreviewUrl) {
+                <label class="upload-label">
+                  <div class="upload-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                      <path d="M12 12v9" />
+                      <path d="m16 16-4-4-4 4" />
+                    </svg>
+                  </div>
+                  <strong>Upload a Photo (Optional)</strong>
+                  <span>Drag & drop an image or click to browse</span>
+                  <span class="upload-hint">Supported: JPG, PNG, etc.</span>
+                  <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+                </label>
+              } @else {
+                <div class="preview-box">
+                  <img [src]="uploadedPreviewUrl" [alt]="uploadedFileName" class="preview-img" />
+                  <div class="preview-footer">
+                    <span class="file-name">{{ uploadedFileName }}</span>
+                    <button type="button" class="remove-photo-btn" (click)="removePhoto()">Remove</button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="message-group">
+              <label for="urgentDescription">Your Message <span class="required">*</span></label>
+              <textarea
+                id="urgentDescription"
+                rows="6"
+                maxlength="500"
+                formControlName="description"
+                placeholder="Please describe your emergency (e.g. broken leg, burned hand, severe pain)..."
+              ></textarea>
+              <div class="textarea-meta">
+                @if (urgentForm.get('description')?.touched && urgentForm.get('description')?.invalid) {
+                  <span class="field-error">Please describe your urgent situation.</span>
+                } @else {
+                  <span></span>
+                }
+                <span class="char-count">{{ descriptionLength }} / 500</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="services-select-block">
+            <label class="block-label">Services Needed</label>
+            <div class="chips-wrap">
+              @for (service of availableServices; track service) {
+                <button
+                  type="button"
+                  class="service-chip"
+                  [class.selected]="selectedServices.includes(service)"
+                  (click)="toggleServiceOption(service)"
+                >
+                  {{ service }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="step-heading location-heading">
+            <span class="step-number">2</span>
+            <h2>Your Location</h2>
+          </div>
+
+          <div class="location-bar">
+            <span class="coords-text">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{{ locationLabel }} (click map or drag pin to adjust)</span>
+            </span>
+
+            <button type="button" class="use-location-btn" (click)="useMyLocation()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" />
+                <line x1="12" y1="2" x2="12" y2="6" />
+                <line x1="12" y1="18" x2="12" y2="22" />
+                <line x1="2" y1="12" x2="6" y2="12" />
+                <line x1="18" y1="12" x2="22" y2="12" />
+              </svg>
+              <span>{{ isLocating ? 'Locating...' : 'Use My Location' }}</span>
+            </button>
+          </div>
+
+          <div class="map-frame">
+            <div id="emergency-map"></div>
+          </div>
+
+          <button type="submit" class="btn-submit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+            <span>Send Urgent Request</span>
+          </button>
+        </form>
+      </section>
+
+      <aside class="response-card">
+        <div class="response-heading">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <h2>Our Response</h2>
+        </div>
+
+        @if (responseStatus === 'idle') {
+          <div class="response-empty">
+            <p>Submit your urgent request to receive the medical staff response here.</p>
+          </div>
+        }
+
+        @if (responseStatus === 'pending') {
+          <div class="response-pending">
+            <div class="spinner"></div>
+            <strong>Your request is being reviewed...</strong>
+            <span>Our medical staff will respond shortly.</span>
+          </div>
+        }
+
+        @if (responseStatus === 'responded') {
+          <div class="response-message-box">
+            <div class="staff-header">
+              <div class="staff-avatar" aria-hidden="true">MD</div>
+              <div>
+                <strong>Medical Support Team</strong>
+                <span>{{ staffResponseTime }}</span>
+              </div>
+            </div>
+            <p class="staff-text">{{ staffResponseMessage }}</p>
+          </div>
+        }
+      </aside>
+    </div>
+  </main>
+
+  <footer id="contact-footer" class="site-footer">
+    <div class="footer-inner">
+      <div class="contact-card">
+        <div class="contact-heading">
+          <span class="contact-badge">Selected Hospital Contact</span>
+          <h2>Coastal Care Hospital</h2>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-item">
+            <span class="contact-label">Phone</span>
+            <span class="contact-value">+216 72 296 110</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Email</span>
+            <span class="contact-value">contact&#64;coastalcare.tn</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Address</span>
+            <span class="contact-value">14 Avenue des Martyrs</span>
+          </div>
+          <div class="contact-item">
+            <span class="contact-label">Location</span>
+            <span class="contact-value">Central District</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>Medical emergency? Call your local emergency number.</p>
+        <p>Mock doctors, hospitals, and availability are illustrative.</p>
+      </div>
+    </div>
+  </footer>
+</div>
